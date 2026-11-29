@@ -1,0 +1,195 @@
+"""Long Shot question engine.
+
+Builds questions from the templates in docs/question_types.md, finds every valid answer
+in data/players.json, grades the question's difficulty from its answer pool, and scores
+each answer's rarity (which tier the kick reaches).
+"""
+import json, random, re, unicodedata
+from collections import defaultdict
+
+P = json.load(open("data/players.json", encoding="utf-8"))
+CL = json.load(open("data/clubs.json", encoding="utf-8"))
+NM = json.load(open("data/names.json", encoding="utf-8"))
+CONT = json.load(open("data/continents.json", encoding="utf-8"))
+nm = lambda q: NM.get(q, q)
+
+CONTINENTS = {"Q46": "Europe", "Q48": "Asia", "Q15": "Africa", "Q49": "North America", "Q18": "South America", "Q538": "Oceania", "Q55643": "Oceania", "Q3960": "Oceania"}
+ADJ = {"France": "French", "Germany": "German", "Italy": "Italian", "Spain": "Spanish", "England": "English", "United Kingdom": "British",
+       "Brazil": "Brazilian", "Argentina": "Argentine", "Netherlands": "Dutch", "Kingdom of the Netherlands": "Dutch", "Portugal": "Portuguese",
+       "Belgium": "Belgian", "Croatia": "Croatian", "Uruguay": "Uruguayan", "Colombia": "Colombian", "Mexico": "Mexican", "United States": "American",
+       "United States of America": "American", "Japan": "Japanese", "South Korea": "South Korean", "Nigeria": "Nigerian", "Senegal": "Senegalese",
+       "Cameroon": "Cameroonian", "Ivory Coast": "Ivorian", "Ghana": "Ghanaian", "Morocco": "Moroccan", "Egypt": "Egyptian", "Algeria": "Algerian",
+       "Sweden": "Swedish", "Denmark": "Danish", "Kingdom of Denmark": "Danish", "Norway": "Norwegian", "Poland": "Polish", "Serbia": "Serbian",
+       "Turkey": "Turkish", "Greece": "Greek", "Scotland": "Scottish", "Wales": "Welsh", "Ireland": "Irish", "Republic of Ireland": "Irish",
+       "Austria": "Austrian", "Switzerland": "Swiss", "Czech Republic": "Czech", "Russia": "Russian", "Ukraine": "Ukrainian", "Chile": "Chilean",
+       "Paraguay": "Paraguayan", "Peru": "Peruvian", "Ecuador": "Ecuadorian", "Australia": "Australian", "Israel": "Israeli", "Iran": "Iranian",
+       "Hungary": "Hungarian", "Romania": "Romanian", "Bulgaria": "Bulgarian", "Slovakia": "Slovak", "Slovenia": "Slovenian", "Bosnia and Herzegovina": "Bosnian",
+       "Iceland": "Icelandic", "Finland": "Finnish", "Canada": "Canadian", "Venezuela": "Venezuelan", "Tunisia": "Tunisian", "Mali": "Malian",
+       "Guinea": "Guinean", "Saudi Arabia": "Saudi", "China": "Chinese", "People's Republic of China": "Chinese", "Costa Rica": "Costa Rican", "Jamaica": "Jamaican"}
+
+POS_WORD = {"GK": "goalkeeper", "DF": "defender", "MF": "midfielder", "FW": "forward"}
+RESERVE = re.compile(r"(\s(II|III|B|C)$)|\b(U-?\d\d|Under-\d\d|Reserves?|Youth|Atl[eè]tic|Castilla|Primavera|Academy|Amateurs?|Development)\b", re.I)
+
+# Clean, familiar club names for question text
+CLUB_NAMES = {"Real Madrid Club de Fútbol": "Real Madrid", "Club Atlético River Plate": "River Plate", "Clube de Regatas do Flamengo": "Flamengo",
+    "Sociedade Esportiva Palmeiras": "Palmeiras", "Grêmio FBPA": "Grêmio", "Parma Calcio 1913": "Parma", "Udinese Calcio": "Udinese",
+    "Fenerbahçe Istanbul": "Fenerbahçe", "Feyenoord Rotterdam": "Feyenoord", "Real Betis Balompié": "Real Betis", "Bayer 04 Leverkusen": "Bayer Leverkusen",
+    "Olympique Lyonnais": "Lyon", "Olympique de Marseille": "Marseille", "Deportivo de A Coruña": "Deportivo La Coruña", "RCD Espanyol de Barcelona": "Espanyol",
+    "RC Celta de Vigo": "Celta Vigo", "CR Vasco da Gama": "Vasco da Gama", "Galatasaray S.K.": "Galatasaray", "Beşiktaş J.K.": "Beşiktaş",
+    "AS Roma": "Roma", "AS Monaco FC": "Monaco", "SS Lazio": "Lazio", "SSC Napoli": "Napoli", "ACF Fiorentina": "Fiorentina", "AFC Ajax": "Ajax",
+    "S.L. Benfica": "Benfica", "Sporting CP": "Sporting CP", "Club Atlético Boca Juniors": "Boca Juniors", "FC Bayern Munich": "Bayern Munich",
+    "Tottenham Hotspur F.C.": "Tottenham", "Wolverhampton Wanderers F.C.": "Wolves", "Atalanta BC": "Atalanta", "Hamburger SV": "Hamburg",
+    "Paris Saint-Germain FC": "Paris Saint-Germain", "Lille OSC": "Lille", "FC Girondins de Bordeaux": "Bordeaux", "Celtic F.C.": "Celtic", "Rangers F.C.": "Rangers"}
+def club_name(t):
+    n = CL[t]["name"]
+    if n in CLUB_NAMES: return CLUB_NAMES[n]
+    n = re.sub(r"\s+(F\.C\.|FC|CF|CFC|A\.F\.C\.|S\.C\.|SC|J\.K\.|S\.K\.|BC)$", "", n)
+    n = re.sub(r"^(FC|AFC|ACF|SSC|CF|RCD|RC|SC|U\.C\.)\s+", "", n)
+    return n.strip()
+
+# Curated top leagues: (Wikidata id, how it reads after "in")
+LEAGUES = [("Q9448", "the Premier League"), ("Q324867", "La Liga"), ("Q15804", "Serie A"), ("Q82595", "the Bundesliga"), ("Q13394", "Ligue 1"),
+    ("Q167541", "the Eredivisie"), ("Q182994", "the Primeira Liga"), ("Q485568", "the Süper Lig"), ("Q18543", "MLS"), ("Q206813", "the Brazilian Série A"),
+    ("Q223170", "the Argentine Primera División"), ("Q14377162", "the Scottish Premiership"), ("Q255633", "the Saudi Pro League"), ("Q232806", "the J1 League"),
+    ("Q209911", "the Belgian Pro League"), ("Q478434", "Liga MX"), ("Q20203", "the Russian Premier League"), ("Q477309", "the Israeli Premier League")]
+LNAME = dict(LEAGUES)
+def lg(l): return LNAME.get(l, "the " + NM.get(l, l))
+def an(word): return ("An " if word[:1].upper() in "AEIOU" and not word.startswith("Euro") else "A ") + word
+
+def plain(s): return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+def letters(s): return re.sub(r"[^A-Za-z]", "", plain(s))
+
+# ---------------- per-player facts ----------------
+def cont_of(country):
+    """football continent of a country: countries on two continents (Russia, Turkey...) count as Europe, like in UEFA"""
+    cs = [CONTINENTS.get(x) for x in CONT.get(country, [])]
+    cs = [c for c in cs if c]
+    return "Europe" if "Europe" in cs else (cs[0] if cs else None)
+def club_country(t): c = CL.get(t, {}).get("country"); return c[0] if c else None
+def club_league(t): c = CL.get(t, {}).get("league"); return c[0] if c else None
+for p in P:
+    # football fame: someone famous for something else (Niels Bohr, physicist and amateur keeper) shouldn't count as a household football name
+    if not p["nteams"] and len(p["clubs"]) < 3: p["fame"] = min(p["fame"], 15)
+    p["main"] =[c for c in p["clubs"] if c[0] in CL and not RESERVE.search(CL[c[0]]["name"])]
+    p["clubset"] = {c[0] for c in p["main"]}
+    p["cc"] = {club_country(c[0]) for c in p["main"]} - {None}
+    p["lg"] = {club_league(c[0]) for c in p["main"]} - {None}
+    p["cont"] = {cont_of(n) for n in p["nat"]} - {None}
+    p["club_cont"] = {cont_of(cc) for cc in p["cc"]} - {None}
+    yrs = [y for c in p["main"] for y in c[1:] if y]
+    p["span"] = (max(yrs) - min(yrs)) if yrs else 0
+    p["current"] = [c[0] for c in p["main"] if c[1] and c[1] >= 2016 and not c[2]] if (p["born"] or 0) >= 1984 and not p["died"] else []
+
+byname = {}
+for p in P:  # P is sorted by fame, so the most famous holder of a name wins
+    byname.setdefault(p["plain"], p)
+
+# ---------------- catalogs of parameters ----------------
+def top(counter, n): return [k for k, _ in sorted(counter.items(), key=lambda kv: -kv[1])[:n]]
+famous = [p for p in P if p["fame"] >= 25]
+club_fame = defaultdict(int); nat_fame = defaultdict(int); league_fame = defaultdict(int); cc_fame = defaultdict(int)
+for p in famous:
+    for t in p["clubset"]: club_fame[t] += 1
+    for n in p["nat"]: nat_fame[n] += 1
+    for l in p["lg"]: league_fame[l] += 1
+    for c in p["cc"]: cc_fame[c] += 1
+TOP_CLUBS = top(club_fame, 80)
+TOP_NATS = [n for n in top(nat_fame, 60) if nm(n) in ADJ]
+TOP_LEAGUES = [l for l, _ in LEAGUES if league_fame.get(l)]
+TOP_CC = top(cc_fame, 30)
+STARS = [p for p in P[:400] if len(p["main"]) >= 2][:60]
+def cid(name):
+    for t in TOP_CLUBS:
+        if CL[t]["name"].lower().startswith(name.lower()): return t
+RIVALS = [("Inter", "AC Milan"), ("Arsenal", "Tottenham"), ("Real Madrid", "FC Barcelona"), ("Celtic", "Rangers"), ("Liverpool", "Everton"),
+          ("Manchester United", "Manchester City"), ("Boca Juniors", "River Plate"), ("Benfica", "Sporting"), ("Juventus", "Torino"), ("AS Roma", "Lazio"),
+          ("Galatasaray", "Fenerbah"), ("Olympiacos", "Panathinaikos"), ("Ajax", "Feyenoord"), ("Borussia Dortmund", "Schalke"), ("Atlético", "Real Madrid")]
+
+# ---------------- templates ----------------
+def adj(n): return ADJ.get(nm(n), nm(n))
+# Only the big football countries and leagues may appear as 🟢 Classic questions (Yahel: Greek league is not "easy")
+BIG_COUNTRY_NAMES = {"France", "Germany", "Italy", "Spain", "England", "United Kingdom", "Brazil", "Argentina", "Portugal",
+                     "Netherlands", "Kingdom of the Netherlands"}
+BIG_LEAGUES = {"Q9448", "Q324867", "Q15804", "Q82595", "Q13394", "Q167541", "Q182994", "Q206813", "Q223170"}
+def big_n(n): return 1 if nm(n) in BIG_COUNTRY_NAMES else 2
+def big_l(l): return 1 if l in BIG_LEAGUES else 2
+def big_c(t): return 1 if club_league(t) in BIG_LEAGUES or club_country(t) and nm(club_country(t)) in BIG_COUNTRY_NAMES else 2
+COUNTRY_SHOW = {"United Kingdom": "the UK", "Kingdom of the Netherlands": "the Netherlands", "Netherlands": "the Netherlands",
+                "United States of America": "the USA", "United States": "the USA", "People's Republic of China": "China", "Czech Republic": "the Czech Republic"}
+def cname(n): return COUNTRY_SHOW.get(nm(n), nm(n))
+def T(level_hint, text, pred, kind): return {"hint": level_hint, "text": text, "pred": pred, "kind": kind}
+L = lambda s: s  # readability
+def gen(rng):
+    c = rng.choice; out = []
+    n = c(TOP_NATS); out.append(T(big_n(n), f"{an(adj(n))} player", lambda p, n=n: n in p["nat"], "nationality"))
+    t = c(TOP_CLUBS); out.append(T(big_c(t), f"A player who played for {club_name(t)}", lambda p, t=t: t in p["clubset"], "club"))
+    n, pos = c(TOP_NATS[:25]), c(list(POS_WORD)); out.append(T(big_n(n), f"{an(adj(n))} {POS_WORD[pos]}", lambda p, n=n, pos=pos: n in p["nat"] and pos in p["pos"], "nat+pos"))
+    l = c(TOP_LEAGUES); out.append(T(big_l(l), f"A player who played in {lg(l)}", lambda p, l=l: l in p["lg"], "league"))
+    n = c(TOP_NATS[:30]); out.append(T(big_n(n), f"A player who played for the {cname(n)} national team", lambda p, n=n: n in p["nteams"], "national team"))
+    ch = c("ABCDEFGHKLMPRSTV"); out.append(T(1, f"A player whose surname starts with {ch}", lambda p, ch=ch: letters(p["surname"])[:1].upper() == ch, "first letter"))
+    cc = c(TOP_CC); out.append(T(big_n(cc), f"A player who played for a club in {cname(cc)}", lambda p, cc=cc: cc in p["cc"], "club country"))
+    n, t = c(TOP_NATS[:20]), c(TOP_CLUBS[:30]); out.append(T(max(big_n(n), big_c(t)), f"{an(adj(n))} player who played for {club_name(t)}", lambda p, n=n, t=t: n in p["nat"] and t in p["clubset"], "nat+club"))
+    pos, t = c(list(POS_WORD)), c(TOP_CLUBS[:30]); out.append(T(big_c(t), f"A {POS_WORD[pos]} who played for {club_name(t)}", lambda p, pos=pos, t=t: pos in p["pos"] and t in p["clubset"], "pos+club"))
+    l = c(TOP_LEAGUES[:12]); out.append(T(big_l(l), f"A player currently playing in {lg(l)}", lambda p, l=l: any(club_league(x) == l for x in p["current"]), "current league"))
+    l = c(TOP_LEAGUES[:12]); lc = None
+    for t in TOP_CLUBS:
+        if club_league(t) == l: lc = club_country(t); break
+    out.append(T(big_l(l), f"A foreign player who played in {lg(l)}", lambda p, l=l, lc=lc: l in p["lg"] and lc not in p["nat"], "foreign in league"))
+    pos, l = c(list(POS_WORD)), c(TOP_LEAGUES[:12]); out.append(T(big_l(l), f"A {POS_WORD[pos]} who played in {lg(l)}", lambda p, pos=pos, l=l: pos in p["pos"] and l in p["lg"], "pos+league"))
+    a, b = rng.sample(TOP_CLUBS[:40], 2); out.append(T(2, f"A player who played for both {club_name(a)} and {club_name(b)}", lambda p, a=a, b=b: a in p["clubset"] and b in p["clubset"], "two clubs"))
+    a, b = rng.sample(TOP_LEAGUES[:10], 2); out.append(T(2, f"A player who played in {lg(a)} and {lg(b)}", lambda p, a=a, b=b: a in p["lg"] and b in p["lg"], "two leagues"))
+    k = c([4, 5, 6]); out.append(T(2, f"A player whose surname is exactly {k} letters", lambda p, k=k: len(letters(p["surname"])) == k, "surname length"))
+    pos, cont = c(list(POS_WORD)), c(["Africa", "South America", "Asia"]); out.append(T(2, f"A {POS_WORD[pos]} from {cont}", lambda p, pos=pos, cont=cont: pos in p["pos"] and cont in p["cont"], "pos+continent"))
+    out.append(T(2, "A player who played in leagues of 3+ different countries", lambda p: len(p["cc"]) >= 3, "3 countries"))
+    t, n = c(TOP_CLUBS[:30]), c(TOP_NATS[:20]); out.append(T(2, f"A player who played for {club_name(t)} and the {cname(n)} national team", lambda p, t=t, n=n: t in p["clubset"] and n in p["nteams"], "club+national team"))
+    n, ch = c(TOP_NATS[:15]), c("BCDGMPRS"); out.append(T(2, f"An {adj(n)} player whose surname starts with {ch}" if adj(n)[0] in "AEIOU" else f"A {adj(n)} player whose surname starts with {ch}", lambda p, n=n, ch=ch: n in p["nat"] and letters(p["surname"])[:1].upper() == ch, "nat+letter"))
+    pos, ch = c(list(POS_WORD)), c("BCDGMPRS"); out.append(T(2, f"A {POS_WORD[pos]} whose surname starts with {ch}", lambda p, pos=pos, ch=ch: pos in p["pos"] and letters(p["surname"])[:1].upper() == ch, "pos+letter"))
+    t, l = c(TOP_CLUBS[:40]), c(TOP_LEAGUES[:6]); out.append(T(2, f"A player who played for {club_name(t)} and a {lg(l).replace('the ','')} club", lambda p, t=t, l=l: t in p["clubset"] and any(club_league(x) == l and x != t for x in p["clubset"]), "club+league"))
+    cont, l = c(["Africa", "South America", "Asia"]), c(TOP_LEAGUES[:10]); out.append(T(2, f"{'An' if cont[0] in 'AEIOU' else 'A'} {cont.replace('South America','South American').replace('Africa','African').replace('Asia','Asian')} player who played in {lg(l)}", lambda p, cont=cont, l=l: cont in p["cont"] and l in p["lg"], "continent+league"))
+    n, cc = c(TOP_NATS[:20]), c(TOP_CC[:12]); out.append(T(3, f"{an(adj(n))} player who played in {cname(cc)}", lambda p, n=n, cc=cc: n in p["nat"] and cc in p["cc"] and cc != n, "nat+abroad"))
+    suf = c(["ez", "ic", "son", "ini", "inho", "ov", "sen"]); out.append(T(3, f'A player whose surname ends in "-{suf}"', lambda p, suf=suf: letters(p["surname"]).lower().endswith(suf), "suffix"))
+    out.append(T(3, "A journeyman: a player who played for 6+ clubs", lambda p: len(p["clubset"]) >= 6, "journeyman"))
+    out.append(T(3, "A player whose career lasted 20+ years", lambda p: p["span"] >= 20, "long career"))
+    out.append(T(3, "A player with two nationalities", lambda p: len(p["nat"]) >= 2, "two nationalities"))
+    a, b = c([("Europe", "Asia"), ("South America", "Europe"), ("Africa", "Asia"), ("Europe", "North America")]); out.append(T(3, f"{an(a.replace('Europe','European').replace('South America','South American').replace('Africa','African'))} player who played in {b}", lambda p, a=a, b=b: a in p["cont"] and b in p["club_cont"], "continent abroad"))
+    pr = c(RIVALS); a, b = cid(pr[0]), cid(pr[1])
+    if a and b: out.append(T(3, f"A player who played for both {club_name(a)} and {club_name(b)} (rivals!)", lambda p, a=a, b=b: a in p["clubset"] and b in p["clubset"], "rivals"))
+    s = c(STARS); out.append(T(3, f"A player who was a club teammate of {s['name']}", lambda p, s=s: p is not s and teammates(p, s), "teammate"))
+    t, d = c(TOP_CLUBS[:30]), c([1970, 1980, 1990, 2000, 2010]); out.append(T(3, f"A player who played for {club_name(t)} in the {d}s", lambda p, t=t, d=d: any(x[0] == t and x[1] and x[1] < d + 10 and (x[2] or 2026) >= d for x in p["main"]), "club+decade"))
+    l, k = c(TOP_LEAGUES[:6]), c([2, 3, 4]); out.append(T(2 if k == 2 else 3, f"A player who played for {k}+ clubs in {lg(l)}", lambda p, l=l, k=k: sum(1 for x in p["clubset"] if club_league(x) == l) >= k, "n clubs in league"))
+    pos, a, b = c(list(POS_WORD)), *rng.sample(TOP_LEAGUES[:8], 2); out.append(T(3, f"A {POS_WORD[pos]} who played in {lg(a)} and {lg(b)}", lambda p, pos=pos, a=a, b=b: pos in p["pos"] and a in p["lg"] and b in p["lg"], "pos+two leagues"))
+    return out
+
+def teammates(p, s):
+    for a in s["main"]:
+        for b in p["main"]:
+            if a[0] == b[0] and a[1] and b[1] and a[1] <= (b[2] or 2026) and b[1] <= (a[2] or 2026): return True
+    return False
+
+# ---------------- difficulty + rarity ----------------
+TIER_NAMES = ["Short Pass", "Through Ball", "Goal Kick", "Cross", "Rocket", "GOLAZO"]
+# How well known a player is in absolute terms (Wikipedia language editions)
+FAME_CUTS = [60, 35, 20, 10, 4]          # fame >= 60 → Short Pass ... fame < 4 → GOLAZO
+# How deep into the pool you went: share of fans who would name someone MORE famous first
+DEPTH_CUTS = [0.5, 0.8, 0.93, 0.98, 0.995]
+
+def analyse(q):
+    seen = set(); pool = []
+    for p in P:
+        if q["pred"](p) and p["plain"] not in seen:
+            seen.add(p["plain"]); pool.append(p)      # P is sorted by fame
+    q["pool"] = pool; q["size"] = len(pool)
+    q["known"] = sum(1 for p in pool if p["fame"] >= 15)
+    q["stars"] = sum(1 for p in pool if p["fame"] >= 40)
+    # 🟢 needs plenty of real stars to pick from; 🟡 needs a decent number of known players
+    pool_level = 1 if (q["known"] >= 150 and q["stars"] >= 40) else 2 if q["known"] >= 25 else 3
+    q["level"] = max(q["hint"], pool_level)
+    q["ok"] = q["size"] >= 25 and q["known"] >= 6
+    w = [max(p["fame"], 1) ** 3 for p in pool]; tot = sum(w) or 1
+    cum = 0; q["tiers"] = []
+    for p, x in zip(pool, w):
+        depth = cum / tot; cum += x
+        d = next((i for i, c in enumerate(DEPTH_CUTS) if depth < c), 5)
+        f = next((i for i, c in enumerate(FAME_CUTS) if p["fame"] >= c), 5)
+        q["tiers"].append(min(d, f))
+    return q

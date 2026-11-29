@@ -1,0 +1,6 @@
+# big generated data (rebuilt by scripts/)
+data/
+design/day.json
+design/names.txt
+__pycache__/
+*.pyc
