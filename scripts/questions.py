@@ -69,20 +69,54 @@ def cont_of(country):
     cs = [c for c in cs if c]
     return "Europe" if "Europe" in cs else (cs[0] if cs else None)
 def club_country(t): c = CL.get(t, {}).get("country"); return c[0] if c else None
+
+# Season-by-season league membership (Wikidata). Leagues with a full history (Premier League, La Liga, Serie A,
+# Bundesliga, Ligue 1) use only the history; for leagues with partial history we also accept "the club is in it today".
+LSEASONS = {l: {c: set(ys) for c, ys in d.items()} for l, d in json.load(open("data/raw/league_seasons.json")).items()}
+FULL_HISTORY = {l for l, d in LSEASONS.items() if len({y for ys in d.values() for y in ys}) >= 30}
+def leagues_played(main):
+    out = set()
+    for t, s, e in main:
+        cur = (CL.get(t, {}).get("league") or [None])[0]
+        if cur and (cur not in FULL_HISTORY or (e or 2026) >= 2025): out.add(cur)   # recent seasons may be missing from the history
+        if not s:
+            if cur: out.add(cur)
+            continue
+        end = e or (2026 if s >= 2015 else s + 1)
+        for l, clubs in LSEASONS.items():
+            ys = clubs.get(t)
+            if ys and any(s - 1 <= y <= end for y in ys): out.add(l)   # s-1: a season that starts in Aug counts for a January signing
+    return out
 def club_league(t): c = CL.get(t, {}).get("league"); return c[0] if c else None
+# ---- "today" layer: Transfermarkt market value (Kaggle, updated weekly) ----
+# Wikipedia language count favours veterans; young stars (Nico Paz, Yamal) are household names long before they get 50 languages.
+import csv as _csv
+def _n(s): return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c)).lower()).strip()
+MV = {}
+for r in _csv.DictReader(open("data/raw/tm/players.csv", encoding="utf-8")):
+    try: v = max(float(r["market_value_in_eur"] or 0), 0.8 * float(r["highest_market_value_in_eur"] or 0))
+    except ValueError: continue
+    if v >= 4e6: MV[(_n(r["name"]), (r["date_of_birth"] or "")[:4])] = max(v, MV.get((_n(r["name"]), (r["date_of_birth"] or "")[:4]), 0))
+MV_CUTS = [(80e6, 75), (50e6, 62), (30e6, 50), (15e6, 38), (8e6, 28), (4e6, 20)]   # value → fame it is worth
+def mv_fame(v): return next((f for c, f in MV_CUTS if v >= c), 0)
+
 for p in P:
+    p["mv"] = MV.get((_n(p["name"]), str(p["born"] or "")), 0)
+    p["fame0"] = p["fame"]                      # Wikipedia languages only (kept for reference)
     # football fame: someone famous for something else (Niels Bohr, physicist and amateur keeper) shouldn't count as a household football name
     if not p["nteams"] and len(p["clubs"]) < 3: p["fame"] = min(p["fame"], 15)
+    p["fame"] = max(p["fame"], mv_fame(p["mv"]))
     p["main"] =[c for c in p["clubs"] if c[0] in CL and not RESERVE.search(CL[c[0]]["name"])]
     p["clubset"] = {c[0] for c in p["main"]}
     p["cc"] = {club_country(c[0]) for c in p["main"]} - {None}
-    p["lg"] = {club_league(c[0]) for c in p["main"]} - {None}
+    p["lg"] = leagues_played(p["main"])
     p["cont"] = {cont_of(n) for n in p["nat"]} - {None}
     p["club_cont"] = {cont_of(cc) for cc in p["cc"]} - {None}
     yrs = [y for c in p["main"] for y in c[1:] if y]
     p["span"] = (max(yrs) - min(yrs)) if yrs else 0
     p["current"] = [c[0] for c in p["main"] if c[1] and c[1] >= 2016 and not c[2]] if (p["born"] or 0) >= 1984 and not p["died"] else []
 
+P.sort(key=lambda p: -p["fame"])   # fame changed above (market value), keep "most famous first" order
 byname = {}
 for p in P:  # P is sorted by fame, so the most famous holder of a name wins
     byname.setdefault(p["plain"], p)
