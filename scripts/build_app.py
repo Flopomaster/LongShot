@@ -23,7 +23,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .stage{display:block;min-height:0;height:100%;padding:0}
 .phone{width:100%;max-width:none;height:100%;min-height:0;border-radius:0;box-shadow:none}
 .top{top:calc(env(safe-area-inset-top,0px) + 10px)}
-.bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+.bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 12px + var(--kb,0px))}
 .layer{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
 .home{padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
 .end{padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}

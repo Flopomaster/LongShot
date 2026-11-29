@@ -10,7 +10,10 @@ from collections import defaultdict
 P = json.load(open("data/players.json", encoding="utf-8"))
 CL = json.load(open("data/clubs.json", encoding="utf-8"))
 NM = json.load(open("data/names.json", encoding="utf-8"))
-CONT = json.load(open("data/continents.json", encoding="utf-8"))
+NM.update(json.load(open("data/raw/extra_names.json", encoding="utf-8")))
+COACHED = json.load(open("data/raw/coached.json"))          # player id → teams he later coached (Wikidata)
+FEES = json.load(open("data/raw/fees.json"))                # paid transfers (Transfermarkt), mostly since ~2010
+CONT =json.load(open("data/continents.json", encoding="utf-8"))
 nm = lambda q: NM.get(q, q)
 
 CONTINENTS = {"Q46": "Europe", "Q48": "Asia", "Q15": "Africa", "Q49": "North America", "Q18": "South America", "Q538": "Oceania", "Q55643": "Oceania", "Q3960": "Oceania"}
@@ -83,6 +86,24 @@ for p in P:
 byname = {}
 for p in P:  # P is sorted by fame, so the most famous holder of a name wins
     byname.setdefault(p["plain"], p)
+
+# coaching and transfer facts
+byid = {p["id"]: p for p in P}
+for p in P:
+    p["coached"] = set(COACHED.get(p["id"], [])); p["fees"] = []
+for f in FEES:
+    p = byid.get(f["pid"])
+    if p: p["fees"].append((f["from_club_name"], f["to_club_name"], f["transfer_fee"] / 1e6, int(str(f["transfer_date"])[:4])))
+def is_nat_team(t): return "national" in nm(t).lower() and not re.search(r"under|u-?\d\d|olympic|youth|women", nm(t), re.I)
+from collections import Counter
+coach_fame = Counter(t for p in P if p["fame"] >= 20 for t in p["coached"])
+COACHED_CLUBS = [t for t, n in coach_fame.most_common(200) if t in CL and n >= 8][:40]
+fee_buy, fee_sell = Counter(), Counter()
+for p in P:
+    for a, b, m, y in p["fees"]:
+        if m >= 15: fee_buy[b] += 1; fee_sell[a] += 1
+BUYERS = [c for c, n in fee_buy.most_common(30) if n >= 12]
+SELLERS = [c for c, n in fee_sell.most_common(30) if n >= 12]
 
 # ---------------- catalogs of parameters ----------------
 def top(counter, n): return [k for k, _ in sorted(counter.items(), key=lambda kv: -kv[1])[:n]]
@@ -158,6 +179,20 @@ def gen(rng):
     t, d = c(TOP_CLUBS[:30]), c([1970, 1980, 1990, 2000, 2010]); out.append(T(3, f"A player who played for {club_name(t)} in the {d}s", lambda p, t=t, d=d: any(x[0] == t and x[1] and x[1] < d + 10 and (x[2] or 2026) >= d for x in p["main"]), "club+decade"))
     l, k = c(TOP_LEAGUES[:6]), c([2, 3, 4]); out.append(T(2 if k == 2 else 3, f"A player who played for {k}+ clubs in {lg(l)}", lambda p, l=l, k=k: sum(1 for x in p["clubset"] if club_league(x) == l) >= k, "n clubs in league"))
     pos, a, b = c(list(POS_WORD)), *rng.sample(TOP_LEAGUES[:8], 2); out.append(T(3, f"A {POS_WORD[pos]} who played in {lg(a)} and {lg(b)}", lambda p, pos=pos, a=a, b=b: pos in p["pos"] and a in p["lg"] and b in p["lg"], "pos+two leagues"))
+    # ---- players who became managers (Wikidata) ----
+    out.append(T(1, "A former player who became a manager", lambda p: bool(p["coached"]), "became manager"))
+    n = c(TOP_NATS[:20]); out.append(T(max(2, big_n(n)), f"{an(adj(n))} player who became a manager", lambda p, n=n: n in p["nat"] and bool(p["coached"]), "nat manager"))
+    if COACHED_CLUBS:
+        t = c(COACHED_CLUBS); out.append(T(2, f"A former player who later coached {club_name(t)}", lambda p, t=t: t in p["coached"], "coached club"))
+        t = c(COACHED_CLUBS); out.append(T(3, f"A player who played for {club_name(t)} and later coached them", lambda p, t=t: t in p["coached"] and t in p["clubset"], "played+coached"))
+    out.append(T(2, "A former player who coached a national team", lambda p: any(is_nat_team(t) for t in p["coached"]), "coached national team"))
+    # ---- transfer fees (Transfermarkt, mostly the last ~15 years) ----
+    x = c([40, 60, 80]); out.append(T(1, f"A player transferred for €{x}M or more", lambda p, x=x: any(m >= x for _, _, m, _ in p["fees"]), "fee"))
+    if BUYERS:
+        b, x = c(BUYERS), c([15, 25, 40]); out.append(T(2, f"A player {b} paid €{x}M or more for", lambda p, b=b, x=x: any(t == b and m >= x for _, t, m, _ in p["fees"]), "bought for"))
+    if SELLERS:
+        s, x = c(SELLERS), c([10, 20, 30]); out.append(T(2, f"A player {s} sold for €{x}M or more", lambda p, s=s, x=x: any(f == s and m >= x for f, _, m, _ in p["fees"]), "sold for"))
+    y, x = c(range(2012, 2026)), c([20, 30]); out.append(T(3, f"A player transferred for €{x}M or more in {y}", lambda p, y=y, x=x: any(yy == y and m >= x for _, _, m, yy in p["fees"]), "fee in year"))
     return out
 
 def teammates(p, s):

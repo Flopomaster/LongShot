@@ -88,3 +88,17 @@ Famous + many answers → 🟢. Niche combination / older era / bigger n → �
 ## Scoring tiers
 Air Kick (time ran out) 0 · Short Pass 10 · Through Ball 15 · Goal Kick 30 · Cross 60 · Rocket 85 · GOLAZO 100.
 7 questions/day, 30 s each, multiplied by level (see "Daily mix & scoring multiplier"), max 950. Wrong answers just show a message; keep trying until time is up.
+
+## ➕ Added in round 4 (Yahel's idea, 2026-11-29): managers and transfer fees
+Managers (Wikidata: coach of sports team / head coach):
+- A former player who became a manager (dynamic)
+- {Nationality} player who became a manager (🟡+)
+- A former player who later coached {club} (🟡/🔴)
+- A player who played for {club} and later coached them (🔴)
+- A former player who coached a national team (🟡)
+Transfer fees (Transfermarkt via Kaggle, mostly since ~2010):
+- A player transferred for €{40/60/80}M or more
+- A player {club} paid €{X}M or more for
+- A player {club} sold for €{X}M or more
+- A player transferred for €{X}M or more in {year} (🔴)
+Not added: transfers by route ("from Ajax to the Premier League").
