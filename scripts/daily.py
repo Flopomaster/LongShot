@@ -5,14 +5,15 @@ import questions as Q
 
 MIX = {1: 3, 2: 3, 3: 1}
 
-def make_day(seed):
+def make_day(seed, avoid=()):
+    """avoid: question texts already used on other days (no repeats)"""
     rng = random.Random(seed)
     picked, kinds = [], set()
     need = dict(MIX)
-    for _ in range(12):  # several rounds of candidates until the mix is full
+    for _ in range(20):  # several rounds of candidates until the mix is full
         cands = Q.gen(rng); rng.shuffle(cands)
         for q in cands:
-            if q["kind"] in kinds: continue
+            if q["kind"] in kinds or q["text"] in avoid: continue
             Q.analyse(q)
             if not q["ok"] or need.get(q["level"], 0) <= 0: continue
             picked.append(q); kinds.add(q["kind"]); need[q["level"]] -= 1

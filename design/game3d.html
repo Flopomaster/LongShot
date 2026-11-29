@@ -570,7 +570,6 @@ function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=A
   for(let i=1;i<=a.length;i++){const cur=[i];let best=i;for(let j=1;j<=b.length;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));best=Math.min(best,cur[j])}if(best>max)return max+1;prev=cur}return prev[b.length]}
 // every real player's name (names.txt), so a real player who doesn't fit is told so instead of being "corrected" to someone else
 let ALLN=null,ALLS=null;
-function loadNames(){fetch("names.txt").then(r=>r.text()).then(t=>{const a=t.split(/\r?\n/);ALLN=new Set(a);ALLS=new Set(a.map(x=>x.split(" ").pop()))}).catch(()=>{})}
 // returns {i, sure} (sure = typed the full name exactly; otherwise we ask "Did you mean…?"), {real:true} for a real player who doesn't fit, or null
 function matchAnswer(q,input){const n=norm(input);if(n.length<2)return null;
   if(q.full.has(n))return{i:q.full.get(n),sure:true};
@@ -724,11 +723,24 @@ $("answer").addEventListener("keydown",e=>{if(e.key==="Enter")tryKick()});
 $("answer").addEventListener("input",()=>{$("fb").textContent="";show("sugg",false)});
 $("suggYes").onclick=()=>{show("sugg",false);if(G.phase==="ask")pick(G.sugg)};
 $("suggNo").onclick=()=>{show("sugg",false);$("fb").textContent="OK, try another spelling or another player.";$("answer").focus({preventScroll:true})};
-// load today's questions; Play waits for them
-$("playBtn").disabled=true;$("playBtn").textContent="LOADING…";
-fetch("day.json").then(r=>r.json()).then(d=>{DAY=d;QS=d.questions.map(q=>({t:q.text,l:q.level,ans:q.answers}));
-  document.querySelector(".daily b").textContent=`Daily match #${d.number}`;$("playBtn").disabled=false;$("playBtn").textContent="PLAY TODAY'S MATCH";renderHome();loadNames()})
- .catch(()=>{$("playBtn").textContent="COULDN'T LOAD TODAY'S MATCH"});
+/* load today's match (by the date in Israel). players.txt = every player's name once; a day file stores its answers
+   as indexes into that list, grouped by tier and delta-encoded in base 36 (built by scripts/export_days.py) */
+const israelDate=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jerusalem"});
+let DISPLAY=null;
+function decodeTiers(tiers){const ans=[];tiers.forEach((s,t)=>{if(!s)return;let x=0;for(const part of s.split(",")){x+=parseInt(part,36);ans.push([DISPLAY[x],t])}});return ans}
+async function loadToday(){$("playBtn").disabled=true;$("playBtn").textContent="LOADING…";
+  try{
+    if(!DISPLAY){DISPLAY=(await fetch("players.txt").then(r=>r.text())).split(/\r?\n/);const N=DISPLAY.map(norm);ALLN=new Set(N);ALLS=new Set(N.map(x=>x.split(" ").pop()))}
+    const dates=await fetch("days/index.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>[]);const today=israelDate();
+    const date=dates.includes(today)?today:(dates.filter(x=>x<=today).pop()||dates[0]);
+    const d=await fetch(`days/${date}.json`).then(r=>r.json());
+    DAY=d;QS=d.questions.map(q=>({t:q.text,l:q.level,ans:decodeTiers(q.tiers)}));G.loadedFor=today;
+    document.querySelector(".daily b").textContent=`Daily match #${d.number}`;$("playBtn").disabled=false;renderHome()
+  }catch(e){$("playBtn").textContent="COULDN'T LOAD TODAY'S MATCH"}}
+loadToday();
+// a new day starts at midnight in Israel: refresh the match when the app comes back on the home screen
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&G.phase==="home"&&G.loadedFor&&G.loadedFor!==israelDate())loadToday()});
+setInterval(()=>{if(G.phase==="home"&&G.loadedFor&&G.loadedFor!==israelDate())loadToday()},30000);
 $("today").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 paintStadium();placeBallAndPlayer(0);resize();requestAnimationFrame(loop);
 </script>

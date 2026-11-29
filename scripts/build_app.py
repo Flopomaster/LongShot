@@ -58,9 +58,10 @@ tail = """
 open(f"{OUT}/index.html", "w", encoding="utf-8").write(head + body + tail)
 
 # --- 2. data + library ---
-shutil.copy("design/day.json", f"{OUT}/day.json")
-shutil.copy("design/names.txt", f"{OUT}/names.txt")
-lib = f"{OUT}/vendor/three.min.js"
+# players.txt and days/ are written straight into app/ by scripts/export_days.py
+for old in ("day.json", "names.txt"):
+    if os.path.exists(f"{OUT}/{old}"): os.remove(f"{OUT}/{old}")
+lib =f"{OUT}/vendor/three.min.js"
 if not os.path.exists(lib):
     urllib.request.urlretrieve("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", lib)
 
@@ -87,13 +88,13 @@ json.dump({"name": "Long Shot", "short_name": "Long Shot", "description": "Daily
           open(f"{OUT}/manifest.webmanifest", "w"), indent=1)
 
 # --- 5. service worker: app files cached (works with weak reception), today's questions always fetched fresh when online ---
-h = hashlib.md5(open(f"{OUT}/index.html", "rb").read() + open(f"{OUT}/day.json", "rb").read()).hexdigest()[:8]
-open(f"{OUT}/sw.js", "w").write(f"""const CACHE="longshot-{h}";
-const SHELL=["./","index.html","vendor/three.min.js","manifest.webmanifest","icons/icon-192.png","names.txt","day.json"];
+h = hashlib.md5(open(f"{OUT}/index.html", "rb").read() + open(f"{OUT}/players.txt", "rb").read()).hexdigest()[:8]
+open(f"{OUT}/sw.js", "w", newline="\n").write(f"""const CACHE="longshot-{h}";
+const SHELL=["./","index.html","vendor/three.min.js","manifest.webmanifest","icons/icon-192.png","players.txt"];
 self.addEventListener("install",e=>{{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))}});
 self.addEventListener("activate",e=>{{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))}});
 self.addEventListener("fetch",e=>{{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
-  if(u.pathname.endsWith("day.json")){{e.respondWith(fetch(e.request).then(r=>{{const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c));return r}}).catch(()=>caches.match(e.request)));return}}
+  if(u.pathname.includes("/days/")){{e.respondWith(fetch(e.request).then(r=>{{const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c));return r}}).catch(()=>caches.match(e.request)));return}}
   e.respondWith(caches.match(e.request,{{ignoreSearch:true}}).then(r=>r||fetch(e.request)))}});
 """)
 print("built app/ (cache", h + ")")
