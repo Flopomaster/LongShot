@@ -153,6 +153,36 @@ body{background:var(--page);color:var(--ink);font-family:var(--f-body);margin:0}
 .num input::-webkit-outer-spin-button,.num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .sw button:focus-visible,.num button:focus-visible,.num input:focus-visible,.links button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
+.acct{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--muted)}
+.acct b{color:var(--ink)}
+.acct button{background:none;border:0;color:var(--gold);font:700 .78rem var(--f-body);cursor:pointer;padding:4px 0}
+.modal.full{place-items:stretch center;padding:calc(env(safe-area-inset-top,0px) + 14px) 12px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.modal.full .box{width:100%;max-width:420px;overflow-y:auto;align-content:start;background:rgba(12,16,32,.97)}
+.modal .x{position:sticky;top:0;justify-self:end;margin-bottom:-34px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);width:32px;height:32px;border-radius:50%;font-size:1rem;cursor:pointer;z-index:1}
+.field{width:100%;box-sizing:border-box;background:rgba(255,255,255,.08);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--ink);font:600 1rem var(--f-body)}
+.field:focus{outline:2px solid var(--gold);outline-offset:1px}
+.row2{display:flex;gap:8px}.row2 .field{flex:1;min-width:0}.row2 .btn{flex:none}
+.err{color:#ff8a8a;font-size:.82rem;min-height:1em}
+.muted{color:var(--muted);font-size:.82rem;line-height:1.4}
+.seg{display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.seg button{flex:1;border:0;border-radius:8px;padding:8px 4px;background:none;color:var(--muted);font:700 .78rem var(--f-body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:rgba(255,255,255,.14);color:#fff}
+.lglist{display:grid;gap:6px}
+.lglist button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:700 .95rem var(--f-body);cursor:pointer}
+.lglist small{color:var(--muted);font-weight:600}
+.code{font:700 1.5rem var(--f-display);letter-spacing:.18em;color:var(--gold)}
+.lgtable{display:grid;gap:4px}
+.lgrow{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.04);font-size:.88rem}
+.lgrow.me{background:rgba(255,210,63,.13);border:1px solid rgba(255,210,63,.35)}
+.lgrow .rk{color:var(--muted);font-weight:800;text-align:center}
+.lgrow .nm b{display:block}.lgrow .nm small{color:var(--muted);font-size:.72rem}
+.lgrow .pt{font:700 1.05rem var(--f-display);font-variant-numeric:tabular-nums;text-align:right}
+.lgrow .pt small{display:block;font:600 .66rem var(--f-body);color:var(--muted)}
+.lgrow button{grid-column:1/-1;justify-self:end;background:none;border:0;color:var(--muted);font:600 .72rem var(--f-body);cursor:pointer;text-decoration:underline}
+.btn.wa{background:linear-gradient(180deg,#2bd36b,#1a9e4e)}
+.saved{font-size:.8rem;color:var(--muted)}
+#lgView,#lvOwner{display:grid;gap:10px}#lgView[hidden],#lvOwner[hidden],#lgHome[hidden]{display:none}
+
 /* end */
 .end{position:absolute;inset:0;overflow-y:auto;display:grid;justify-items:center;align-content:start;gap:12px;padding:30px 20px 22px;text-align:center;
   background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--c1) 65%,#05070d),rgba(5,7,13,.96) 70%)}
@@ -221,11 +251,12 @@ body{background:var(--page);color:var(--ink);font-family:var(--f-body);margin:0}
     <div class="home" id="home">
       <div class="brand"><h1>LONG<span>SHOT</span></h1><div class="tag">The rarer the player, the further it flies.</div></div>
       <div class="card">
+        <div class="acct" id="acct"><span id="acctTxt">Playing as <b>Guest</b></span><button type="button" id="acctBtn">SIGN IN</button></div>
         <div class="daily"><div><b>Daily match #1</b><small id="today"></small></div><div class="streak">🔥 0</div></div>
         <div class="stats"><div><b>7</b><small>Questions</small></div><div><b>30s</b><small>Each</small></div><div><b>10</b><small>Stadiums</small></div></div>
         <div class="todayres" id="todayRes" hidden><small>Today's result</small><b id="trMeters"></b><small id="trSub"></small><span class="next" id="trNext"></span></div>
         <button class="btn" id="playBtn" type="button">PLAY TODAY'S MATCH</button>
-        <div class="links"><button type="button" id="kitBtn">Your player</button><button type="button" id="howBtn">How to play</button><button type="button" disabled style="opacity:.5">Leagues · soon</button></div>
+        <div class="links"><button type="button" id="kitBtn">Your player</button><button type="button" id="howBtn">How to play</button><button type="button" id="lgBtn">Leagues</button></div>
       </div>
     </div>
     <div class="modal" id="how" hidden><div class="box"><h2>How to play</h2>
@@ -240,13 +271,48 @@ body{background:var(--page);color:var(--ink);font-family:var(--f-body);margin:0}
       <div class="kitrow"><span>Hair</span><div class="sw" id="kw-hair"></div></div>
       <button class="btn" id="kitClose" type="button">DONE</button></div></div>
 
+    <div class="modal" id="auth" hidden><div class="box" role="dialog" aria-label="Account" style="width:100%">
+      <button class="x" type="button" data-close="auth" aria-label="Close">✕</button>
+      <h2 id="authTitle">Sign in</h2>
+      <div class="muted" id="authNote">Sign in to save your daily results and play in leagues with friends.</div>
+      <div class="seg"><button type="button" id="authIn" aria-pressed="true">SIGN IN</button><button type="button" id="authUp" aria-pressed="false">NEW ACCOUNT</button></div>
+      <input class="field" id="authName" type="text" placeholder="Nickname" maxlength="16" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Nickname">
+      <input class="field" id="authPass" type="password" placeholder="Password (4+ characters)" autocomplete="current-password" aria-label="Password">
+      <div class="err" id="authErr" aria-live="polite"></div>
+      <button class="btn" id="authGo" type="button">SIGN IN</button></div></div>
+    <div class="modal full" id="lg" hidden><div class="box" role="dialog" aria-label="Leagues">
+      <button class="x" type="button" data-close="lg" aria-label="Close">✕</button>
+      <div id="lgHome">
+        <h2>Leagues</h2>
+        <div class="lglist" id="lgList" style="margin-top:10px"></div>
+        <div class="muted" style="margin-top:14px">Create a league and send the code to your friends:</div>
+        <div class="row2" style="margin-top:6px"><input class="field" id="lgName" type="text" placeholder="League name" maxlength="30" aria-label="League name"><button class="btn" id="lgCreate" type="button">CREATE</button></div>
+        <div class="muted" style="margin-top:14px">Got a code from a friend?</div>
+        <div class="row2" style="margin-top:6px"><input class="field" id="lgCode" type="text" placeholder="CODE" maxlength="5" autocapitalize="characters" autocorrect="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.15em" aria-label="League code"><button class="btn" id="lgJoin" type="button">JOIN</button></div>
+        <div class="err" id="lgErr" aria-live="polite" style="margin-top:8px"></div>
+      </div>
+      <div id="lgView" hidden>
+        <button type="button" id="lgBack" style="justify-self:start;background:none;border:0;color:var(--muted);font:600 .85rem var(--f-body);cursor:pointer;padding:0">‹ All leagues</button>
+        <h2 id="lvName"></h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><small class="muted">League code</small><div class="code" id="lvCode"></div></div><button class="btn wa" id="lvShare" type="button">SHARE ON WHATSAPP</button></div>
+        <div class="seg" id="lvTabs"><button type="button" data-p="day" aria-pressed="true">TODAY</button><button type="button" data-p="week" aria-pressed="false">WEEK</button><button type="button" data-p="month" aria-pressed="false">MONTH</button><button type="button" data-p="all" aria-pressed="false">ALL TIME</button></div>
+        <div class="lgtable" id="lvTable"></div>
+        <div class="muted">🔥 days in a row · 👑 GOLAZOs · 🏆 days finished 1st</div>
+        <div id="lvOwner" hidden><div class="muted">You manage this league</div>
+          <div class="row2"><input class="field" id="lvRename" type="text" placeholder="New name" maxlength="30" aria-label="New league name"><button class="btn ghost" id="lvRenameBtn" type="button">RENAME</button></div></div>
+        <button class="btn ghost" id="lvLeave" type="button">LEAVE LEAGUE</button>
+        <div class="err" id="lvErr" aria-live="polite"></div>
+      </div>
+    </div></div>
+
     <div class="end" id="end" hidden>
       <h1>FULL TIME</h1>
       <div class="big" id="sMeters">0 m</div>
       <div class="sub" id="sSub"></div>
       <div class="kicks" id="sKicks"></div>
+      <div class="saved" id="sSaved"></div>
       <div class="path" id="sPath"></div>
-      <div class="endbtns"><button class="btn light" id="menuBtn" type="button">MAIN MENU</button></div>
+      <div class="endbtns"><button class="btn" id="endLgBtn" type="button" hidden>LEAGUE TABLE</button><button class="btn light" id="menuBtn" type="button">MAIN MENU</button></div>
     </div>
   </div>
 </div>
@@ -564,17 +630,26 @@ function setQ(){const q=QS[G.q],[nm,mu]=LV[q.l];$("q").textContent=q.t;const c=$
 
 /* ================= answer checking ================= */
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/ø/g,"o").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g," ").trim();
-function indexQ(q){if(q.full)return;q.full=new Map();q.last=new Map();q.norms=[];
-  q.ans.forEach(([name],i)=>{const n=norm(name);q.norms.push(n);if(!q.full.has(n))q.full.set(n,i);const last=n.split(" ").pop();if(!q.last.has(last))q.last.set(last,i)})}
+function indexQ(q){if(q.full)return;q.full=new Map();q.last=new Map();q.first=new Map();q.pos=new Map();q.norms=[];
+  // answers come easiest tier first, so for a shared surname or first name the most famous player wins ("Zlatan" → Ibrahimović)
+  q.ans.forEach(([name,,x],i)=>{const n=norm(name);q.norms.push(n);q.pos.set(x,i);if(!q.full.has(n))q.full.set(n,i);const w=n.split(" "),last=w[w.length-1];
+    if(!q.last.has(last))q.last.set(last,i);if(w.length>1&&!q.first.has(w[0]))q.first.set(w[0],i)})}
 function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let prev=Array.from({length:b.length+1},(_,j)=>j);
   for(let i=1;i<=a.length;i++){const cur=[i];let best=i;for(let j=1;j<=b.length;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));best=Math.min(best,cur[j])}if(best>max)return max+1;prev=cur}return prev[b.length]}
 // every real player's name (names.txt), so a real player who doesn't fit is told so instead of being "corrected" to someone else
-let ALLN=null,ALLS=null;
+let ALLN=null,ALLS=null,ALIAS=null;   // ALIAS: nickname → player indexes ("cr7", "kaka", "zlatan"), from aliases.txt
 // returns {i, sure} (sure = typed the full name exactly; otherwise we ask "Did you mean…?"), {real:true} for a real player who doesn't fit, or null
 function matchAnswer(q,input){const n=norm(input);if(n.length<2)return null;
   if(q.full.has(n))return{i:q.full.get(n),sure:true};
+  // nickname or first name: take the most famous matching answer. A nickname is a sure kick ("kaka"), unless a more famous
+  // answer has that first name ("zlatan" is also Serdar Dursun's nickname, but Ibrahimovic wins, so: Did you mean?)
+  const al=ALIAS&&ALIAS.get(n);let ai=-1;if(al)for(const x of al)if(q.pos.has(x)&&(ai<0||q.ans[q.pos.get(x)][1]<q.ans[ai][1]))ai=q.pos.get(x);
+  const fi=!n.includes(" ")&&q.first.has(n)?q.first.get(n):-1;
+  if(ai>=0&&(fi<0||q.ans[ai][1]<=q.ans[fi][1]))return{i:ai,sure:true};
   if(ALLN&&ALLN.has(n))return{real:true};                       // e.g. "Leandro Paredes" for a question he doesn't fit
   if(q.last.has(n))return{i:q.last.get(n),sure:false};
+  if(fi>=0)return{i:fi,sure:false};   // a first name: "Zlatan" → Did you mean Zlatan Ibrahimović?
+  if(al)return{real:true};
   if(ALLS&&!n.includes(" ")&&ALLS.has(n))return{real:true};     // e.g. "Paredes": a real surname, just not an answer here
   if(n.includes(" ")){const i=q.norms.findIndex(x=>x.endsWith(" "+n));if(i>=0)return{i,sure:false}}   // "del piero" → Alessandro Del Piero
   const max=n.length<=5?1:n.length<=10?2:3;let best=null,bd=max+1;
@@ -588,7 +663,7 @@ function tryKick(){if(G.phase!=="ask")return;const q=QS[G.q],v=$("answer").value
   if(!m||m.real){$("fb").textContent=m?`${v.trim()} doesn't fit this question. Try another player.`:"Doesn't fit this question. Try another player.";const i=$("answer");i.classList.remove("nope");i.offsetWidth;i.classList.add("nope");buzz(60);return}
   if(m.sure)return pick(m.i);
   $("fb").textContent="";$("suggName").textContent=q.ans[m.i][0];G.sugg=m.i;show("sugg",true);$("suggYes").focus({preventScroll:true})}
-function pick(i){const [name,t]=QS[G.q].ans[i];G.lastName=name;G.picks.push(name);answer(TIERS[t][0],TIERS[t][1])}
+function pick(i){const [name,t]=QS[G.q].ans[i];G.lastName=name;G.picks.push(name);G.tiers.push(t);answer(TIERS[t][0],TIERS[t][1])}
 async function countdown(){for(const n of [3,2,1]){center(`<div class="count">${n}</div>`,"c"+n);sfx.beep(false);await sleepReal(850)}center(`<div class="count go">KICK!</div>`,"cgo",700);sfx.beep(true)}
 
 /* ================= referee clock ================= */
@@ -612,7 +687,7 @@ function renderHome(){const r=todayResult();show("todayRes",!!r);clearInterval(n
     const tick=()=>{const s=Math.max(0,Math.floor(msToIsraelMidnight()/1000));$("trNext").textContent=`Next match in ${String(Math.floor(s/3600)).padStart(2,"0")}:${String(Math.floor(s/60)%60).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};tick();nextTimer=setInterval(tick,1000)}
   else if(QS.length)$("playBtn").textContent="PLAY TODAY'S MATCH"}
 function toMenu(){show("end",false);show("top",false);show("res",false);show("ask",false);show("home",true);camMode="orbit";camFollow=1.5;G.phase="home";renderHome()}
-async function startMatch(){audio();AC&&AC.resume&&AC.resume();Object.assign(G,{q:0,st:0,pos:0,total:0,goals:0,log:[],picks:[],lastName:"",practice:!!todayResult()});paintStadium();
+async function startMatch(){audio();AC&&AC.resume&&AC.resume();Object.assign(G,{q:0,st:0,pos:0,total:0,goals:0,log:[],picks:[],tiers:[],lastName:"",practice:!!todayResult()});paintStadium();
   document.querySelector(".bar .logo").innerHTML="LONG SHOT"+(G.practice?'<span class="practice">PRACTICE</span>':"");
   show("home",false);show("end",false);show("top",true);show("qcard",false);show("res",false);
   placeBallAndPlayer(0);camMode="behind";camFollow=1.6;await sleepReal(1300);camFollow=6;await askQuestion()}
@@ -621,7 +696,7 @@ function placeBallAndPlayer(m){ball.position.set(0,BR,zOf(m));ball.rotation.set(
 async function askQuestion(){G.phase="count";setQ();G.left=30;renderClock();show("qcard",true);await countdown();G.phase="ask";show("ask",true);$("answer").focus({preventScroll:true});startClock()}
 function answer(name,pts){if(G.phase!=="ask")return;clearInterval(G.timer);G.phase="kick";show("ask",false);show("qcard",false);const m=Math.round(pts*LV[QS[G.q].l][1]);G.log.push(EMO[name]);doKick(name,m)}
 async function timeUp(){if(G.phase!=="ask")return;G.phase="kick";show("ask",false);const r=$("ref");r.classList.remove("warn","panic");r.classList.add("blow");sfx.whistle();buzz([80,60,200]);
-  const ph=$("phone");ph.classList.remove("shake");ph.offsetWidth;ph.classList.add("shake");center("<b>FULL TIME</b>","banner ft",1500);G.log.push(EMO["Air Kick"]);G.lastName="";G.picks.push("—");show("sugg",false);
+  const ph=$("phone");ph.classList.remove("shake");ph.offsetWidth;ph.classList.add("shake");center("<b>FULL TIME</b>","banner ft",1500);G.log.push(EMO["Air Kick"]);G.lastName="";G.picks.push("—");G.tiers.push(6);show("sugg",false);
   await sleepReal(900);r.classList.remove("blow");await kickAnim(true);showResult("Air Kick",0,"Too late! You missed the ball.")}
 
 async function kickAnim(miss){const u=player.userData;playerAnim="kick";rest(player);
@@ -697,7 +772,8 @@ async function nextKick(){if(G.phase!=="result")return;show("res",false);G.q++;i
 function finish(){G.phase="end";sfx.whistle();$("sMeters").textContent=Math.round(G.total)+" m";
   $("sSub").textContent=`${G.goals} goal${G.goals===1?"":"s"} · reached ${STADIUMS[G.st].n}`;$("sKicks").textContent=G.log.join("");
   $("sPath").innerHTML=STADIUMS.map((s,i)=>`<div class="${i<G.st?"done":i===G.st?"here":""}" style="--a:${s.c1};--b:${s.c2}"><i></i><span>${s.n}</span><em>${i*100} m</em></div>`).join("");
-  if(!G.practice)saveToday({total:Math.round(G.total),goals:G.goals,stadium:STADIUMS[G.st].n,log:G.log.join(""),picks:G.picks});
+  $("sSaved").textContent="";show("endLgBtn",false);
+  if(!G.practice){const r={day:DAY.date,total:Math.round(G.total),goals:G.goals,stadium:STADIUMS[G.st].n,log:G.log.join(""),picks:G.picks,tiers:G.tiers};saveToday(r);uploadResult(r)}
   document.querySelector("#end h1").textContent=G.practice?"PRACTICE OVER":"FULL TIME";
   $("sSub").textContent+=G.practice?" · practice, not counted":"";
   show("top",false);show("end",true);camMode="orbit"}
@@ -727,17 +803,100 @@ $("suggNo").onclick=()=>{show("sugg",false);$("fb").textContent="OK, try another
    as indexes into that list, grouped by tier and delta-encoded in base 36 (built by scripts/export_days.py) */
 const israelDate=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jerusalem"});
 let DISPLAY=null;
-function decodeTiers(tiers){const ans=[];tiers.forEach((s,t)=>{if(!s)return;let x=0;for(const part of s.split(",")){x+=parseInt(part,36);ans.push([DISPLAY[x],t])}});return ans}
+function decodeTiers(tiers){const ans=[];tiers.forEach((s,t)=>{if(!s)return;let x=0;for(const part of s.split(",")){x+=parseInt(part,36);ans.push([DISPLAY[x],t,x])}});return ans}
 async function loadToday(){$("playBtn").disabled=true;$("playBtn").textContent="LOADING…";
   try{
-    if(!DISPLAY){DISPLAY=(await fetch("players.txt").then(r=>r.text())).split(/\r?\n/);const N=DISPLAY.map(norm);ALLN=new Set(N);ALLS=new Set(N.map(x=>x.split(" ").pop()))}
+    if(!DISPLAY){DISPLAY=(await fetch("players.txt").then(r=>r.text())).split(/\r?\n/);const N=DISPLAY.map(norm);ALLN=new Set(N);ALLS=new Set(N.map(x=>x.split(" ").pop()));
+      ALIAS=new Map();try{for(const line of (await fetch("aliases.txt").then(r=>r.ok?r.text():"")).split(/\r?\n/)){const [a,ids]=line.split("\t");if(ids)ALIAS.set(a,ids.split(",").map(Number))}}catch(e){}}
     const dates=await fetch("days/index.json",{cache:"no-store"}).then(r=>r.json()).catch(()=>[]);const today=israelDate();
     const date=dates.includes(today)?today:(dates.filter(x=>x<=today).pop()||dates[0]);
     const d=await fetch(`days/${date}.json`).then(r=>r.json());
     DAY=d;QS=d.questions.map(q=>({t:q.text,l:q.level,ans:decodeTiers(q.tiers)}));G.loadedFor=today;
     document.querySelector(".daily b").textContent=`Daily match #${d.number}`;$("playBtn").disabled=false;renderHome()
   }catch(e){$("playBtn").textContent="COULDN'T LOAD TODAY'S MATCH"}}
-loadToday();
+/* ================= accounts + friend leagues (Supabase; tables are closed, the game only calls these functions) ================= */
+const SB="https://lgvdkrbcpqiwyzttvxqc.supabase.co",SBKEY="sb_publishable_HpC9x9-5Ecx8_GKneCravQ_rr6lDI92";
+const ERR={NAME_TAKEN:"That nickname is taken. Try another one.",WRONG_LOGIN:"Wrong nickname or password.",BAD_NAME:"Nickname: 2-16 letters, numbers, spaces, . _ -",
+  SHORT_PASSWORD:"Password needs at least 4 characters.",NO_SUCH_LEAGUE:"No league with that code.",LEAGUE_FULL:"That league is full (50 players).",
+  TOO_MANY_LEAGUES:"You're already in 10 leagues.",NOT_SIGNED_IN:"Please sign in again.",NO_SUCH_MEMBER:"That player isn't in the league.",NETWORK:"No connection. Try again."};
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+let ME={token:store.get("longshot-token"),name:store.get("longshot-name"),leagues:[]};
+async function rpc(fn,args){let r;try{r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:"POST",headers:{apikey:SBKEY,"Content-Type":"application/json"},body:JSON.stringify(args)})}catch(e){throw new Error("NETWORK")}
+  const j=await r.json().catch(()=>null);if(!r.ok){const m=(j&&j.message)||"NETWORK";if(m==="NOT_SIGNED_IN")signedOut();throw new Error(m)}return j}
+const msg=e=>ERR[e.message]||"Something went wrong. Try again.";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function signedOut(){ME={token:null,name:null,leagues:[]};store.set("longshot-token",null);store.set("longshot-name",null);renderAcct()}
+function renderAcct(){$("acctTxt").innerHTML=ME.token?`Signed in as <b>${esc(ME.name)}</b>`:"Playing as <b>Guest</b>";$("acctBtn").textContent=ME.token?"SIGN OUT":"SIGN IN"}
+// the first game of the day goes to the server once; if the phone is offline it waits and is sent next time
+async function uploadResult(r){if(!ME.token){$("sSaved").textContent="Guest game: sign in to save results and play in leagues.";return}
+  store.set("longshot-pending",JSON.stringify(r));$("sSaved").textContent="Saving…";
+  try{const out=await rpc("ls_submit",{p_token:ME.token,p_day:r.day,p_total:r.total,p_goals:r.goals,p_golazos:(r.tiers||[]).filter(t=>t===5).length,
+      p_answers:(r.picks||[]).map((a,q)=>({q,answer:a==="—"?null:a,tier:(r.tiers||[])[q]??null}))});
+    store.set("longshot-pending",null);$("sSaved").textContent=out.saved?"✓ Saved to your leagues":"Today's result was already saved earlier";
+    if(ME.leagues.length)show("endLgBtn",true)}
+  catch(e){if(e.message==="WRONG_DAY"){store.set("longshot-pending",null);$("sSaved").textContent="This match day is over, so it wasn't saved."}
+    else $("sSaved").textContent="Not saved yet (no connection). It will be sent next time."}}
+async function refreshMe(){if(!ME.token){renderAcct();return}
+  try{const me=await rpc("ls_me",{p_token:ME.token});ME.name=me.name;ME.leagues=me.leagues||[];store.set("longshot-name",me.name);
+    // already played today on another phone → a game here is practice too
+    if(me.today&&!todayResult()&&DAY&&me.today.day===DAY.date)saveToday({day:DAY.date,total:me.today.total,goals:me.today.goals,stadium:"",log:"",picks:[],fromServer:true});
+    const pend=store.get("longshot-pending");
+    if(pend)uploadResult(JSON.parse(pend));
+    else{const t=todayResult();if(t&&t.day&&!t.fromServer&&!me.today)uploadResult(t)}   // today's guest game, made before signing in
+  }catch(e){}
+  renderAcct();if(G.phase==="home")renderHome()}
+/* sign in / new account */
+let authMode="in",afterAuth=null;
+function openAuth(note,then){afterAuth=then||null;$("authNote").textContent=note||"Sign in to save your daily results and play in leagues with friends.";setAuthMode("in");$("authErr").textContent="";show("auth",true);setTimeout(()=>$("authName").focus(),50)}
+function setAuthMode(m){authMode=m;$("authIn").setAttribute("aria-pressed",String(m==="in"));$("authUp").setAttribute("aria-pressed",String(m==="up"));
+  $("authTitle").textContent=m==="in"?"Sign in":"New account";$("authGo").textContent=m==="in"?"SIGN IN":"CREATE ACCOUNT";$("authPass").autocomplete=m==="in"?"current-password":"new-password";$("authErr").textContent=""}
+$("authIn").onclick=()=>setAuthMode("in");$("authUp").onclick=()=>setAuthMode("up");
+async function doAuth(){const name=$("authName").value.trim(),pass=$("authPass").value;$("authErr").textContent="";$("authGo").disabled=true;
+  try{const r=await rpc(authMode==="in"?"ls_sign_in":"ls_sign_up",{p_name:name,p_pass:pass});ME.token=r.token;ME.name=r.name;store.set("longshot-token",r.token);store.set("longshot-name",r.name);
+    $("authPass").value="";show("auth",false);await refreshMe();if(afterAuth){const f=afterAuth;afterAuth=null;f()}}
+  catch(e){$("authErr").textContent=msg(e)}finally{$("authGo").disabled=false}}
+$("authGo").onclick=doAuth;$("authPass").addEventListener("keydown",e=>{if(e.key==="Enter")doAuth()});$("authName").addEventListener("keydown",e=>{if(e.key==="Enter")$("authPass").focus()});
+$("acctBtn").onclick=()=>{if(!ME.token)return openAuth();if(!confirm("Sign out?"))return;const t=ME.token;signedOut();rpc("ls_sign_out",{p_token:t}).catch(()=>{})};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{show(b.dataset.close,false);if(G.phase==="home")renderHome()});
+/* leagues */
+const LGV={id:null,period:"day"};
+function openLeagues(){if(!ME.token)return openAuth("Sign in to create or join a league with friends.",openLeagues);
+  $("lgErr").textContent="";show("lgView",false);show("lgHome",true);renderLgList();show("lg",true);refreshMe().then(renderLgList)}
+function renderLgList(){$("lgList").innerHTML=ME.leagues.length?ME.leagues.map(l=>`<button type="button" data-id="${l.id}"><span>${esc(l.name)}</span><small>${l.members} player${l.members===1?"":"s"} ›</small></button>`).join(""):'<div class="muted">You are not in a league yet.</div>';
+  $("lgList").querySelectorAll("button").forEach(b=>b.onclick=()=>openLeague(b.dataset.id))}
+$("lgCreate").onclick=async()=>{const n=$("lgName").value.trim();$("lgErr").textContent="";if(n.length<2){$("lgErr").textContent="Give the league a name (2+ letters).";return}
+  try{const l=await rpc("ls_create_league",{p_token:ME.token,p_name:n});$("lgName").value="";await refreshMe();openLeague(l.id)}catch(e){$("lgErr").textContent=msg(e)}};
+async function joinCode(code){const l=await rpc("ls_join_league",{p_token:ME.token,p_code:code});await refreshMe();openLeague(l.id);return l}
+$("lgJoin").onclick=async()=>{const c=$("lgCode").value.trim().toUpperCase();$("lgErr").textContent="";if(c.length!==5){$("lgErr").textContent="League codes have 5 characters.";return}
+  try{await joinCode(c);$("lgCode").value=""}catch(e){$("lgErr").textContent=msg(e)}};
+function openLeague(id){const l=ME.leagues.find(x=>x.id===id);if(!l)return;LGV.id=id;
+  $("lvName").textContent=l.name;$("lvCode").textContent=l.code;show("lvOwner",!!l.owner);$("lvErr").textContent="";$("lvRename").value="";
+  show("lgHome",false);show("lgView",true);show("lg",true);loadTable()}
+$("lgBack").onclick=()=>{show("lgView",false);show("lgHome",true);renderLgList()};
+$("lvTabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{LGV.period=b.dataset.p;$("lvTabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));loadTable()});
+async function loadTable(){const l=ME.leagues.find(x=>x.id===LGV.id);$("lvTable").innerHTML='<div class="muted">Loading…</div>';
+  try{const rows=await rpc("ls_table",{p_token:ME.token,p_league:LGV.id,p_period:LGV.period});
+    $("lvTable").innerHTML=rows.map((r,i)=>`<div class="lgrow${r.me?" me":""}"><span class="rk">${i+1}</span><span class="nm"><b>${esc(r.name)}</b><small>${LGV.period==="day"?(r.today==null?"not played yet":"played today"):`avg ${r.avg} · ${r.days} day${r.days===1?"":"s"}`} · 🔥${r.streak} · 👑${r.golazos} · 🏆${r.wins}</small></span>`+
+      `<span class="pt">${r.points}<small>m</small></span>${l&&l.owner&&!r.me?`<button type="button" data-n="${esc(r.name)}">manage</button>`:""}</div>`).join("")||'<div class="muted">No one yet.</div>';
+    $("lvTable").querySelectorAll("button[data-n]").forEach(b=>b.onclick=()=>manage(b.dataset.n))}
+  catch(e){$("lvTable").innerHTML=`<div class="err">${msg(e)}</div>`}}
+async function admin(action,value){$("lvErr").textContent="";try{await rpc("ls_league_admin",{p_token:ME.token,p_league:LGV.id,p_action:action,p_value:value||""});await refreshMe();return true}catch(e){$("lvErr").textContent=msg(e);return false}}
+async function manage(name){const a=prompt(`${name}\n\nType 1 to remove from the league\nType 2 to make them the league manager`);
+  if(a==="1"&&confirm(`Remove ${name} from the league?`)){if(await admin("remove",name))loadTable()}
+  else if(a==="2"&&confirm(`Make ${name} the manager? You will no longer manage this league.`)){if(await admin("owner",name))openLeague(LGV.id)}}
+$("lvRenameBtn").onclick=async()=>{const n=$("lvRename").value.trim();if(n.length<2)return;if(await admin("rename",n))openLeague(LGV.id)};
+$("lvLeave").onclick=async()=>{if(!confirm("Leave this league?"))return;if(await admin("leave")){show("lgView",false);show("lgHome",true);renderLgList()}};
+$("lvShare").onclick=()=>{const l=ME.leagues.find(x=>x.id===LGV.id);if(!l)return;const link=`${location.origin}${location.pathname}?join=${l.code}`;
+  const text=`Join my Long Shot league "${l.name}" ⚽ Daily football quiz: the rarer the player, the further it flies.\nCode: ${l.code}\n${link}`;
+  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank")};
+$("lgBtn").onclick=openLeagues;
+$("endLgBtn").onclick=()=>{if(ME.leagues.length){toMenu();openLeague(ME.leagues[0].id)}};
+// invite link: ?join=CODE
+(function(){const c=new URLSearchParams(location.search).get("join");if(!c)return;history.replaceState(null,"",location.pathname);
+  const go=()=>joinCode(c.toUpperCase()).catch(e=>{openLeagues();$("lgErr").textContent=msg(e)});
+  if(ME.token)go();else openAuth(`Sign in or create an account to join the league ${c.toUpperCase()}.`,go)})();
+renderAcct();
+loadToday().then(refreshMe);
 // a new day starts at midnight in Israel: refresh the match when the app comes back on the home screen
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&G.phase==="home"&&G.loadedFor&&G.loadedFor!==israelDate())loadToday()});
 setInterval(()=>{if(G.phase==="home"&&G.loadedFor&&G.loadedFor!==israelDate())loadToday()},30000);

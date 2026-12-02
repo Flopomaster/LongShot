@@ -12451,7 +12451,7 @@ Alvar Andersson
 Alvar Johansson
 Álvarito Benito
 Alvarito Ruiz
-Álvaro
+Alvaro
 Álvaro Adrián Núñez
 Álvaro Aguado Méndez
 Álvaro Aguilar
@@ -17951,7 +17951,7 @@ Ante Hamerschmit
 Ante Hrkać
 Ante Ivković
 Ante Jazić
-Ante Jurić
+Ante Juric
 Ante Knezovic
 Ante Kovacevic
 Ante Kulušić
@@ -65317,7 +65317,7 @@ Francisco Docal
 Francisco Domínguez Pérez
 Francisco Donzelot
 Francisco Dorronsoro
-Francisco dos Santos
+Francisco Dos Santos
 Francisco Duclós
 Francisco Dutari
 Francisco Edilson Caetano de Oliveira
@@ -101331,7 +101331,7 @@ John Lunn
 John Lyall
 John Lyons
 John M. Johansen
-John Macdonald
+John MacDonald
 John Macey
 John MacKenzie
 John Mackie
@@ -129523,7 +129523,7 @@ Manuel Estrada i Girbau
 Manuel Falón
 Manuel Farrona Pulido
 Manuel Fernandes
-Manuel Fernandez
+Manuel Fernández
 Manuel Fernández Amado
 Manuel Fernández Anidos
 Manuel Fernández Berdial
@@ -208876,7 +208876,7 @@ Wanderley Gomes Bernardino
 Wanderley Machado
 Wanderley Paiva
 Wanderley Santos Monteiro Júnior
-Wanderson
+Wánderson
 Wanderson Cafu
 Wanderson Carvalho de Oliveira
 Wanderson Costa Viana

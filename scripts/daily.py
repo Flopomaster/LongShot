@@ -10,7 +10,7 @@ def make_day(seed, avoid=()):
     rng = random.Random(seed)
     picked, kinds = [], set()
     need = dict(MIX)
-    for _ in range(20):  # several rounds of candidates until the mix is full
+    for _ in range(80):  # several rounds of candidates until the mix is full
         cands = Q.gen(rng); rng.shuffle(cands)
         for q in cands:
             if q["kind"] in kinds or q["text"] in avoid: continue

@@ -88,9 +88,9 @@ json.dump({"name": "Long Shot", "short_name": "Long Shot", "description": "Daily
           open(f"{OUT}/manifest.webmanifest", "w"), indent=1)
 
 # --- 5. service worker: app files cached (works with weak reception), today's questions always fetched fresh when online ---
-h = hashlib.md5(open(f"{OUT}/index.html", "rb").read() + open(f"{OUT}/players.txt", "rb").read()).hexdigest()[:8]
+h = hashlib.md5(open(f"{OUT}/index.html", "rb").read() + open(f"{OUT}/players.txt", "rb").read() + open(f"{OUT}/aliases.txt", "rb").read()).hexdigest()[:8]
 open(f"{OUT}/sw.js", "w", newline="\n").write(f"""const CACHE="longshot-{h}";
-const SHELL=["./","index.html","vendor/three.min.js","manifest.webmanifest","icons/icon-192.png","players.txt"];
+const SHELL=["./","index.html","vendor/three.min.js","manifest.webmanifest","icons/icon-192.png","players.txt","aliases.txt"];
 self.addEventListener("install",e=>{{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))}});
 self.addEventListener("activate",e=>{{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))}});
 self.addEventListener("fetch",e=>{{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;

@@ -32,6 +32,19 @@ index = {norm(n): i for i, n in enumerate(names)}
 open("app/players.txt", "wb").write("\n".join(names).encode("utf-8"))
 print("players.txt:", len(names), "names")
 
+# nicknames (Wikidata aliases): "zlatan", "cr7", "kaka" → indexes into players.txt.  line format: alias<TAB>i,j
+AL = json.load(open("data/raw/aliases.json", encoding="utf-8")) if os.path.exists("data/raw/aliases.json") else {}
+alias = {}
+for p in Q.P:
+    i = index.get(norm(p["name"]))
+    for a in AL.get(p["id"], []):
+        na = norm(a)
+        if len(na) >= 3 and na != norm(p["name"]) and len(na) <= 40: alias.setdefault(na, [])
+        if na in alias and i not in alias[na]: alias[na].append(i)
+alias = {a: v for a, v in alias.items() if len(v) <= 5}
+open("app/aliases.txt", "wb").write("\n".join(f"{a}\t{','.join(map(str, v))}" for a, v in sorted(alias.items())).encode("utf-8"))
+print("aliases.txt:", len(alias), "nicknames")
+
 def pack(sorted_ids):
     """delta-encode ascending integers in base 36: '3a,1,f,...'"""
     out, prev = [], 0
